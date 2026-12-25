@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1122">
+<title>Una y mil vidas</title>
+<style>
+:root { --noche: #0a1122; --luz: #ffd79a; --marfil: #f6ecd9; --tinta: #33241f; --vino: #8e2f3c; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  overflow: hidden;
+  background: var(--noche);
+  color: var(--marfil);
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--luz); outline-offset: 2px; }
+#cielo { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#cielo:active { cursor: grabbing; }
+
+#luz, #estrella, .regalo, .secreto { position: fixed; left: 0; top: 0; padding: 0; }
+#luz { width: 120px; height: 120px; margin: -60px; border-radius: 50%; }
+#estrella { width: 84px; height: 84px; margin: -42px; border-radius: 50%; }
+.regalo { border-radius: 6px; }
+.sin3d .regalo { background: var(--vino); }
+.sin3d :is(#luz, #estrella) { background: var(--luz); }
+
+#frase {
+  position: fixed; inset: 0 0 auto; height: 19%;
+  padding: 1rem 1.5rem 0;
+  display: grid; place-items: center;
+  text-align: center; text-wrap: balance;
+  font-size: clamp(1.4rem, 1.1rem + 1.8vw, 2.3rem);
+  font-style: italic; line-height: 1.3;
+  text-shadow: 0 1px 14px rgb(5 9 20 / .9);
+  opacity: 0; transition: opacity .35s; pointer-events: none;
+}
+#frase.visible { opacity: 1; transition-duration: 1.2s; }
+#pista {
+  position: fixed; inset: auto 0 calc(4.4rem + env(safe-area-inset-bottom));
+  padding: 0 1.5rem;
+  text-align: center; text-wrap: balance; font-size: 1.1rem;
+  text-shadow: 0 1px 10px rgb(5 9 20 / .95), 0 0 3px rgb(5 9 20 / .8);
+  transition: opacity .8s; pointer-events: none;
+}
+#pista.oculta, [data-escena="corazon"] #pista, [data-escena="carta"] #pista, [data-escena="razon"] #pista { opacity: 0; }
+#bailar { transition: opacity .5s; }
+body:not([data-escena="arbol"]) #bailar { opacity: 0; }
+@media (max-aspect-ratio: 1/1) { .final #pista { bottom: calc(3.5rem + env(safe-area-inset-bottom)); } }
+
+@media (min-aspect-ratio: 1/1) { .final #pista { bottom: 1.1rem; } }
+
+#musica, #mover, #bailar {
+  position: fixed; bottom: calc(.6rem + env(safe-area-inset-bottom));
+  min-height: 44px; padding: 0 .75rem;
+  font-size: .95rem;
+  text-decoration: underline; text-decoration-color: rgb(246 236 217 / .45); text-underline-offset: .3em;
+  text-shadow: 0 1px 8px rgb(5 9 20 / .95);
+}
+#musica { right: max(.5rem, env(safe-area-inset-right)); }
+#bailar { left: max(.5rem, env(safe-area-inset-left)); }
+#mover { left: 50%; transform: translateX(-50%); white-space: nowrap; }
+
+/* Tarjeta que sale de cada regalo */
+#razon { position: fixed; inset: 0; z-index: 2; }
+#razon article {
+  position: absolute; left: 50%; bottom: 45%;
+  width: min(27rem, calc(100% - 2.5rem));
+  max-height: 52%; overflow-y: auto;
+  padding: 1.6rem 1.6rem 1.3rem;
+  background: var(--marfil); color: var(--tinta);
+  text-align: center;
+  transform: translateX(-50%);
+  animation: salir 1.1s cubic-bezier(.16, .9, .25, 1) both;
+}
+#razon h2 { font-size: clamp(1.45rem, 1.2rem + 1.2vw, 1.85rem); font-weight: 400; font-style: italic; line-height: 1.2; color: var(--vino); text-wrap: balance; }
+#razon p { margin-top: .7rem; font-size: 1.15rem; line-height: 1.5; text-wrap: pretty; }
+.boton { margin-top: 1.2rem; min-height: 44px; padding: .6rem 1.4rem; background: var(--vino); color: var(--marfil); }
+.boton:hover { background: #742431; }
+.boton:focus-visible { outline-color: var(--vino); }
+
+/* Carta */
+#carta { position: fixed; inset: 0; z-index: 2; display: grid; overflow-y: auto; padding: 1.25rem; background: rgb(8 13 28 / .6); animation: velo .8s both; }
+#carta article {
+  margin: auto; width: 100%; max-width: 34rem;
+  padding: clamp(1.75rem, 7vw, 3.5rem);
+  background: var(--marfil); color: var(--tinta);
+  font-size: clamp(1.1rem, 1rem + .5vw, 1.3rem); line-height: 1.6;
+  transform-origin: top; animation: desplegar 1s cubic-bezier(.2, .8, .2, 1) both;
+}
+#carta article > * { animation: velo 1.3s both; }
+#carta h1 { font-size: 1.7em; font-weight: 400; font-style: italic; color: var(--vino); line-height: 1.2; animation-delay: .7s; }
+#carta p { margin-top: 1.05em; }
+#carta p:nth-of-type(1) { animation-delay: 1.5s; }
+#carta p:nth-of-type(2) { animation-delay: 2.6s; }
+#carta p:nth-of-type(3) { animation-delay: 4.4s; }
+#carta p:nth-of-type(4) { animation-delay: 6s; }
+#carta p:nth-of-type(5) { animation-delay: 7.4s; }
+#carta p:nth-of-type(6) { animation-delay: 8.4s; }
+#carta .cierre { font-size: 1.3em; font-style: italic; line-height: 1.35; color: var(--vino); text-wrap: balance; }
+#carta article > .boton { margin-top: 1.8rem; animation-delay: 9s; }
+
+@keyframes velo { from { opacity: 0; } }
+@keyframes salir { from { opacity: 0; transform: translate(-50%, 75%) scale(.25); } }
+@keyframes desplegar { from { opacity: 0; transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) {
+  body:not(.animado) *, body:not(.animado) *::before, body:not(.animado) *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body data-escena="inicio">
+<canvas id="cielo" aria-hidden="true"></canvas>
+<audio id="cancion" src="1.mp3" loop preload="auto"></audio>
+
+<p id="frase" aria-live="polite"></p>
+<div id="secretos"></div>
+<div id="regalos"></div>
+<button id="estrella" type="button" aria-label="Tocar la estrella y abrir la carta" hidden></button>
+<button id="luz" type="button" aria-label="Toca la luz para empezar"></button>
+<p id="pista">Toca la luz</p>
+<button id="mover" type="button" hidden>Ver con movimiento</button>
+<button id="bailar" type="button" hidden>¿Bailamos?</button>
+<button id="musica" type="button" hidden>Pausar música</button>
+
+<section id="razon" role="dialog" aria-modal="true" aria-labelledby="razon-titulo" hidden>
+  <article>
+    <h2 id="razon-titulo"></h2>
+    <p id="razon-texto"></p>
+    <button id="guardar" class="boton" type="button">Volver al árbol</button>
+  </article>
+</section>
+
+<section id="carta" role="dialog" aria-modal="true" aria-labelledby="titulo-carta" hidden>
+  <article>
+    <h1 id="titulo-carta">Mi amor:</h1>
+    <p>Eres el regalo de mi vida, y nueve regalos no alcanzan para decirte por qué.</p>
+    <p>Sé que pasamos malos momentos, y que ahora estamos en uno de ellos. Aun así, quiero que sepas que te amo mucho.</p>
+    <p>Este árbol tiene mil y una luces. Una por esta vida, y mil por todas las demás.</p>
+    <p class="cierre">En todas ellas te elegiría a ti.</p>
+    <p>Feliz Navidad</p>
+    <button id="cerrar" class="boton" type="button">Cerrar la carta</button>
+  </article>
+</section>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================
+   TEXTOS QUE PUEDES CAMBIAR
+   ===================================================== */
+const REGALOS = [
+  ['Cuando te enojas', 'Me gustas hasta cuando estás enojada. Incluso ahí, no quisiera estar con nadie más.'],
+  ['Cuando te pones caprichosa', 'Te pones caprichosa y yo ya sé que voy a terminar diciéndote que sí.'],
+  ['El tiempo a tu lado', 'Cuando estoy contigo, el tiempo pasa volando. Miro la hora y nunca me alcanza.'],
+  ['Que no te rindes', 'Te cansas, te cuesta, y aun así sigues. Admiro mucho eso de ti.'],
+  ['Tu risa', 'Cuando te ríes se me olvida lo que me estaba preocupando.'],
+  ['Los días comunes', 'No necesito un plan especial. Contigo, un día cualquiera me gusta.'],
+  ['Cómo me miras', 'Una mirada tuya me basta para sentirme en casa.'],
+  ['Tal como eres', 'Con tus días buenos y tus días malos. No te cambiaría nada.'],
+  ['Nosotros', 'Pasamos momentos malos, como ahora, y sigo queriendo pasarlos contigo.']
+];
+const AL_NACER = 'Una vida contigo...';
+const AL_ENCENDER = '...y mil vidas más.';
+const EN_EL_CORAZON = 'En esta vida y en mil más, tú.';
+const EN_EL_CIELO = 'Te amo';
+const AL_FINAL = 'Y que sigamos caminando juntos.';
+
+// Sorpresas escondidas: aparecen al tocar el muñeco de nieve, la cabaña y la luna
+const SORPRESAS = {
+  muneco: 'Hasta él sabe que contigo el frío no se siente.',
+  cabana: 'Algún día, una casita así. Contigo.',
+  luna: 'Te bajaría la luna, pero me gusta más mirarla contigo.'
+};
+// Regalo escondido: aparece al encontrar las tres sorpresas
+const INICIALES = ['L', 'D'];
+const ESCONDIDO = ['L y D', 'Te prometo que, cuando haya días difíciles como estos, voy a quedarme a arreglarlo contigo.'];
+const AL_APARECER = 'Apareció un regalo más...';
+const AL_BAILAR = '¿Me concedes esta pieza?';
+
+/* ---------- Utilidades ---------- */
+const $ = id => document.getElementById(id);
+const lienzo = $('cielo'), luz = $('luz'), pista = $('pista'), frase = $('frase'), estrella = $('estrella');
+const carta = $('carta'), cerrar = $('cerrar'), razon = $('razon'), guardar = $('guardar');
+const musica = $('musica'), cancion = $('cancion'), mover = $('mover');
+let quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const { sin, cos, min, max, sqrt, PI } = Math, TAU = PI * 2;
+let semilla = 20261224;                       // el árbol siempre sale igual
+const azar = (a = 0, b = 1) => {
+  semilla = semilla + 0x6D2B79F5 | 0;
+  let t = Math.imul(semilla ^ semilla >>> 15, 1 | semilla);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return a + ((t ^ t >>> 14) >>> 0) / 4294967296 * (b - a);
+};
+const mix = (a, b, t) => a + (b - a) * t;
+const lim = t => max(0, min(1, t));
+const suave = t => { t = lim(t); return t * t * (3 - 2 * t); };
+const hacia = (v, meta, paso) => v + max(-paso, min(paso, meta - v));
+const mas = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const pto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const uni = a => { const l = sqrt(pto(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+/* ---------- Geometría ---------- */
+// Vértice: posición, normal, color, tipo de material, dato extra
+// Tipos: 0 mate, 1 vidrio o metal, 2 papel de regalo, 3 cinta, 4 interior, 5 estrella
+const vert = (m, p, n, c, tipo = 0, extra = 0) => m.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], tipo, extra);
+
+function esfera(m, o, r, col, tipo, seg = 18, extra = 0) {
+  const alto = seg * 0.7 | 0;
+  const p = (i, j) => { const a = i / seg * TAU, b = j / alto * PI; return [sin(b) * cos(a), cos(b), sin(b) * sin(a)]; };
+  for (let j = 0; j < alto; j++) for (let i = 0; i < seg; i++) {
+    const q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)];
+    for (const k of [0, 1, 2, 0, 2, 3]) vert(m, mas(o, q[k], r), q[k], col, tipo, extra);
+  }
+}
+function tubo(m, a, b, ra, rb, col, tipo = 0, seg = 8) {
+  const d = uni(mas(b, a, -1)), u = uni(cruz(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), v = cruz(d, u);
+  for (let i = 0; i < seg; i++) {
+    const n = [i, i + 1].map(k => { const t = k / seg * TAU; return mas([u[0] * cos(t), u[1] * cos(t), u[2] * cos(t)], v, sin(t)); });
+    const q = [[a, ra, 0], [a, ra, 1], [b, rb, 1], [b, rb, 0]];
+    for (const k of [0, 1, 2, 0, 2, 3]) vert(m, mas(q[k][0], n[q[k][2]], q[k][1]), n[q[k][2]], col, tipo);
+  }
+}
+function caja(m, w, y0, y1, r) {               // caja con bordes redondeados
+  const h = (y1 - y0) / 2, oy = (y0 + y1) / 2, s = [w / 2, h, w / 2];
+  for (let eje = 0; eje < 3; eje++) for (const lado of [-1, 1]) {
+    const e1 = (eje + 1) % 3, e2 = (eje + 2) % 3;
+    const g = e => [-s[e], -s[e] + r * 0.3, -s[e] + r, s[e] - r, s[e] - r * 0.3, s[e]];
+    const U = g(e1), V = g(e2);
+    const p = (i, j) => {
+      const a = []; a[eje] = lado * s[eje]; a[e1] = U[i]; a[e2] = V[j];
+      const centro = a.map((x, k) => max(-s[k] + r, min(s[k] - r, x)));
+      const n = uni(mas(a, centro, -1)), q = mas(centro, n, r);
+      return [[q[0], q[1] + oy, q[2]], n];
+    };
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+      const q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)];
+      for (const k of [0, 1, 2, 0, 2, 3]) vert(m, q[k][0], q[k][1], [1, 1, 1], 2);
+    }
+  }
+}
+function tira(m, curva, ancho, dir, pasos = 18) {   // cinta que sigue una curva
+  let ant = null;
+  for (let i = 0; i <= pasos; i++) {
+    const t = i / pasos, p = curva(t), tg = uni(mas(curva(min(1, t + 0.01)), curva(max(0, t - 0.01)), -1));
+    const n = uni(cruz(tg, dir)), a = ancho(t);
+    const act = [mas(p, dir, -a), mas(p, dir, a), n];
+    if (ant) for (const [q, k] of [[ant, 0], [ant, 1], [act, 1], [ant, 0], [act, 1], [act, 0]]) vert(m, q[k], q[2], [1, 1, 1], 3);
+    ant = act;
+  }
+}
+
+/* ---------- El pino ---------- */
+const ALTO = 4.75, BASE = 0.42;
+const radioEn = y => 1.62 * Math.pow(max(0, 1 - (y - BASE) / (ALTO - BASE)), 0.92) + 0.05;
+const arbol = [], ramitas = [], puntas = [];
+(() => {
+  tubo(arbol, [0, -0.1, 0], [0, ALTO - 0.1, 0], 0.13, 0.015, [0.09, 0.05, 0.03], 0, 12);
+  // Centro oscuro para que el árbol se vea tupido
+  tubo(arbol, [0, 0.6, 0], [0, 4.4, 0], 0.4, 0.02, [0.004, 0.011, 0.008], 0, 16);
+  const pisos = 23;
+  for (let w = 0; w < pisos; w++) {
+    const tw = w / (pisos - 1), y0 = mix(0.62, 4.6, Math.pow(tw, 0.93));
+    const ramas = Math.round(mix(13, 5, tw));
+    for (let b = 0; b < ramas; b++) {
+      const a = (b + azar(-0.25, 0.25)) / ramas * TAU + w * 2.4, y = y0 + azar(-0.1, 0.1);
+      const L = radioEn(y) * azar(0.84, 1.08), sube = mix(0.12, 1.1, tw * tw), cae = 0.3 * (1 - tw);
+      const fuera = [cos(a), 0, sin(a)];
+      const P = s => [fuera[0] * s * L, y + sube * s * L - cae * s * s * L, fuera[2] * s * L];
+      tubo(arbol, P(0), P(0.9), 0.022, 0.006, [0.07, 0.04, 0.025], 0, 4);
+      const n = 5 + Math.round(L * 7), nevada = azar();
+      for (let k = 0; k <= n; k++) {
+        const s = k === n ? 0.72 : mix(0.13, 0.97, k / n), lado = k === n ? 0 : k % 2 ? 1 : -1;
+        const giro = a + lado * azar(0.7, 1.05), o = P(s);
+        const largo = k === n ? L * 0.3 + 0.05 : L * 0.36 * (1.08 - s) + 0.12;
+        const pend = sube - 2 * cae * s;
+        const d = uni([cos(giro), pend * 0.6 + azar(-0.12, 0.06), sin(giro)]);
+        const tl = azar(0.45, 1) * largo, foco = mas(mas(o, d, tl), [0, 0.03, 0]);
+        ramitas.push(foco);
+        puntas.push(mas(o, d, largo));
+        const agujas = Math.round(largo / 0.0098);
+        for (let q = 0; q < agujas; q++) {
+          const t = q / agujas * largo, c = mas(o, d, t);
+          let pr = [azar(-1, 1), azar(-0.8, 1), azar(-1, 1)];
+          pr = uni(mas(pr, d, -pto(pr, d)));
+          const dir = uni(mas(pr, d, 0.75)), lg = azar(0.07, 0.115) * (1 - 0.35 * t / largo);
+          const canto = uni(cruz(dir, [azar(-1, 1), azar(-1, 1), azar(-1, 1)]));
+          const nor = uni([fuera[0] * 0.5 + dir[0] * 0.5, dir[1] * 0.5 + 0.35, fuera[2] * 0.5 + dir[2] * 0.5]);
+          const hondo = 0.25 + 0.75 * lim(Math.hypot(c[0], c[2]) / radioEn(c[1]));
+          const v = azar(0.7, 1.25) * hondo;
+          const nieve = dir[1] > 0.1 && azar() < 0.2 + 0.5 * nevada;
+          const col = nieve ? [0.62 * hondo, 0.7 * hondo, 0.8 * hondo] : [0.028 * v, 0.095 * v, 0.045 * v];
+          const pun = nieve ? col : [0.06 * v, 0.17 * v, 0.07 * v];
+          const f = mas(c, foco, -1), cal = Math.exp(-pto(f, f) / 0.012);
+          vert(arbol, mas(c, canto, -0.0068), nor, col, 0, cal);
+          vert(arbol, mas(c, canto, 0.0068), nor, col, 0, cal);
+          vert(arbol, mas(c, dir, lg), nor, pun, 0, cal);
+        }
+      }
+    }
+  }
+  // Esferas de vidrio, repartidas en las puntas sin amontonarse
+  const COL = [[0.42, 0.018, 0.035], [0.72, 0.4, 0.12], [0.42, 0.018, 0.035], [0.75, 0.68, 0.58], [0.3, 0.012, 0.06]];
+  const puestas = [];
+  for (let i = 0; i < 1600 && puestas.length < 76; i++) {
+    const p = puntas[azar(0, puntas.length) | 0];
+    if (Math.hypot(p[0], p[2]) < radioEn(p[1]) * 0.8 || p[1] > 4.3) continue;
+    if (puestas.some(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.35)) continue;
+    puestas.push(p);
+    const r = azar(0.075, 0.125) * mix(1.1, 0.75, p[1] / ALTO), o = mas(p, [0, -r - 0.05, 0]);
+    const tipoAdorno = puestas.length % 9;
+    if (tipoAdorno === 4) {                      // campana dorada
+      const G = [0.78, 0.48, 0.15], q = (y, a, z, b) => tubo(arbol, mas(o, [0, y * r, 0]), mas(o, [0, z * r, 0]), a * r, b * r, G, 1, 16);
+      q(0.95, 0.3, 0.6, 0.62); q(0.6, 0.62, -0.3, 0.78); q(-0.3, 0.78, -0.7, 1.1); q(-0.7, 1.1, -0.82, 1.12);
+      esfera(arbol, mas(o, [0, -0.9 * r, 0]), 0.24 * r, G, 1, 10);
+      continue;
+    }
+    if (tipoAdorno === 7) {                      // bastón de caramelo
+      const h = 0.36, c = t => t < 0.6 ? [0, -h + t / 0.6 * h, 0] : [0.055 - 0.055 * cos((t - 0.6) / 0.4 * PI), 0.06 * sin((t - 0.6) / 0.4 * PI), 0];
+      const fz = uni([p[0], 0, p[2]]), lat = [-fz[2], 0, fz[0]], w = t => { const a = c(t); return mas(mas(mas(p, [0, a[1] - 0.02, 0]), lat, a[0]), fz, 0.05); };
+      for (let q = 0; q < 26; q++) tubo(arbol, w(q / 26), w((q + 1) / 26), 0.019, 0.019, (q >> 1) % 2 ? [0.62, 0.02, 0.035] : [0.8, 0.76, 0.7], 1, 10);
+      continue;
+    }
+    esfera(arbol, o, r, COL[puestas.length % COL.length], 1, 24, [0, 1, 0, 2, 0, 3][puestas.length % 6]);
+    tubo(arbol, mas(o, [0, r * 0.93, 0]), mas(o, [0, r * 1.22, 0]), r * 0.24, r * 0.2, [0.7, 0.45, 0.16], 1, 8);
+  }
+  // Guirnalda de perlas doradas
+  for (let i = 0; i < 330; i++) {
+    const k = i / 330, y = mix(4.35, 0.75, Math.pow(k, 0.72)), a = Math.pow(k, 0.72) * TAU * 6;
+    const onda = 0.05 * Math.abs(sin(a * 4)), r = radioEn(y) * 0.98;
+    esfera(arbol, [cos(a) * r, y - onda, sin(a) * r], 0.021, [0.75, 0.47, 0.16], 1, 7);
+  }
+})();
+
+/* ---------- Estrella de la punta ---------- */
+const PUNTA = [0, ALTO + 0.27, 0];
+const mEstrella = [];
+(() => {
+  const p = i => { const a = i / 10 * TAU + PI / 2, r = i % 2 ? 0.125 : 0.32; return [cos(a) * r, sin(a) * r, 0]; };
+  for (let i = 0; i < 10; i++) for (const z of [0.09, -0.09]) {
+    const t = [[0, 0, z], p(i), p(i + 1)];
+    let n = uni(cruz(mas(t[1], t[0], -1), mas(t[2], t[0], -1)));
+    if (n[2] * z < 0) n = [-n[0], -n[1], -n[2]];
+    for (const q of t) vert(mEstrella, q, n, [0.95, 0.62, 0.2], 5);
+  }
+})();
+
+/* ---------- Regalo: caja, tapa y lazo ---------- */
+const mCaja = [], mTapa = [];
+caja(mCaja, 1, 0, 0.8, 0.035);
+for (const q of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) vert(mCaja, [q[0] * 0.44, 0.802, q[1] * 0.44], [0, 1, 0], [q[0], q[1], 0], 4);
+caja(mTapa, 1.07, 0.77, 1, 0.035);
+for (const [ang, largo, alto] of [[0.35, 0.42, 0.3], [0.35 + PI, 0.42, 0.3], [1.75, 0.36, 0.25], [1.75 + PI, 0.36, 0.25]]) {
+  const u = [cos(ang), 0, sin(ang)], lat = [-sin(ang), 0, cos(ang)];
+  tira(mTapa, t => {
+    const f = t * TAU, r = (1 - cos(f)) / 2;
+    return [u[0] * r * largo, 1.01 + alto * (0.5 * r + 0.42 * sin(f)) * (0.4 + 0.6 * r), u[2] * r * largo];
+  }, t => 0.035 + 0.055 * sin(t * PI), lat, 24);
+}
+for (const ang of [1.05, 2.5]) {
+  const u = [cos(ang), 0, sin(ang)];
+  tira(mTapa, t => [u[0] * t * 0.46, 1.012 + 0.07 * sin(t * PI * 2) * (1 - t) + 0.02, u[2] * t * 0.46], () => 0.06, [-sin(ang), 0, cos(ang)], 12);
+}
+esfera(mTapa, [0, 1.06, 0], 0.075, [1, 1, 1], 3, 12);
+
+/* ---------- Cabaña, faroles y muñeco de nieve ---------- */
+const CABANA = [-3.25, 0, -11], MUNECO = [2.5, 0, -1.3];
+const FAROLES = [[-1.5, 4.7], [1.5, 4.7], [-1.35, 7.5], [1.35, 7.5]];
+const mPaisaje = [], mMuneco = [], NIEVE = [0.62, 0.7, 0.82];
+function cubo(m, a, b, col, tipo = 0, extra = 0) {
+  for (let e = 0; e < 3; e++) for (const l of [0, 1]) {
+    const u = (e + 1) % 3, v = (e + 2) % 3, n = [0, 0, 0]; n[e] = l ? 1 : -1;
+    const q = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]];
+    for (const [i, j] of q) { const p = []; p[e] = l ? b[e] : a[e]; p[u] = i ? b[u] : a[u]; p[v] = j ? b[v] : a[v]; vert(m, p, n, col, tipo, extra); }
+  }
+}
+(() => {
+  const m = mPaisaje, [X, , Z] = CABANA, LENO = [0.1, 0.052, 0.026], w = 1.35, f = 1.1, R = 0.1;
+  for (let i = 0; i < 8; i++) {                 // paredes de troncos
+    const y = 0.1 + i * 0.19, t = azar(0.8, 1.2), c = LENO.map(q => q * t);
+    for (const z of [f, -f]) tubo(m, [X - w - 0.14, y, Z + z], [X + w + 0.14, y, Z + z], R, R, c, 0, 10);
+    for (const x of [w, -w]) tubo(m, [X + x, y + 0.09, Z - f - 0.14], [X + x, y + 0.09, Z + f + 0.14], R, R, c, 0, 10);
+    for (const x of [w + 0.14, -w - 0.14]) esfera(m, [X + x, y, Z + f], R * 0.98, [0.2, 0.12, 0.065], 0, 10);
+  }
+  cubo(m, [X - w, 0, Z - f], [X + w, 1.55, Z + f], [0.03, 0.017, 0.01]);
+  const cima = 2.55;
+  for (let i = 0; i < 5; i++) {                 // frontón
+    const y = 1.62 + i * 0.18, a = (w + 0.1) * (1 - (y - 1.5) / (cima - 1.5));
+    tubo(m, [X - a, y, Z + f], [X + a, y, Z + f], R, R, LENO, 0, 10);
+  }
+  for (const l of [-1, 1]) {                    // techo con nieve gruesa
+    const a = [X, cima + 0.12], b = [X + l * (w + 0.45), 1.36], n = uni([l * 1.24, 1.8, 0]);
+    const capa = (d0, d1, col, z) => {
+      const P = (q, d, zz) => [q[0] + n[0] * d, q[1] + n[1] * d, Z + zz];
+      const caras = [[P(a, d1, z), P(b, d1, z), P(b, d1, -z), P(a, d1, -z), n], [P(a, d0, z), P(b, d0, z), P(b, d1, z), P(a, d1, z), [0, 0, 1]], [P(b, d0, z), P(b, d0, -z), P(b, d1, -z), P(b, d1, z), [n[0], 0, 0.2]]];
+      for (const c of caras) for (const k of [0, 1, 2, 0, 2, 3]) vert(m, c[k], uni(c[4]), col);
+    };
+    capa(-0.05, 0.03, [0.06, 0.032, 0.018], f + 0.42);
+    capa(0.03, 0.17, NIEVE, f + 0.4);
+    for (let i = 0; i < 9; i++) esfera(m, [b[0] + n[0] * 0.08, b[1] + n[1] * 0.08, Z + f + 0.36 - i * 0.36], azar(0.1, 0.16), NIEVE, 0, 10);
+    for (let i = 0; i < 9; i++) {               // luces en el borde del techo
+      const t = i / 8, q = [mix(X, b[0], t), mix(cima, b[1], t) - 0.06, Z + f + 0.46];
+      esfera(m, q, 0.032, [1.6, 0.85, 0.35], 7, 8);
+    }
+  }
+  const LUZ = [1.7, 0.92, 0.36];
+  for (const x of [-0.8, 0.8]) {
+    cubo(m, [X + x - 0.29, 0.62, Z + f + 0.05], [X + x + 0.29, 1.22, Z + f + 0.13], [0.16, 0.09, 0.05]);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) cubo(m, [X + x + a * 0.12 - 0.105, 0.92 + b * 0.13 - 0.115, Z + f + 0.12], [X + x + a * 0.12 + 0.105, 0.92 + b * 0.13 + 0.115, Z + f + 0.145], LUZ, 7);
+    cubo(m, [X + x - 0.34, 0.56, Z + f + 0.05], [X + x + 0.34, 0.63, Z + f + 0.22], NIEVE);
+  }
+  cubo(m, [X - 0.27, 0.02, Z + f + 0.05], [X + 0.27, 1.12, Z + f + 0.13], [0.2, 0.03, 0.03]);
+  cubo(m, [X - 0.1, 0.72, Z + f + 0.125], [X + 0.1, 0.95, Z + f + 0.14], LUZ, 7);
+  esfera(m, [X, 1.95, Z + f + 0.09], 0.14, LUZ, 7, 16);
+  cubo(m, [X + 0.62, 1.7, Z - 0.35], [X + 0.98, 2.95, Z + 0.02], [0.09, 0.08, 0.08]);
+  cubo(m, [X + 0.58, 2.93, Z - 0.39], [X + 1.02, 3.06, Z + 0.06], NIEVE);
+  for (let i = 0; i < 14; i++) esfera(m, [X + azar(-1.7, 1.7), -0.11, Z + f + azar(0.1, 0.3)], azar(0.12, 0.24), NIEVE, 0, 12);
+
+  const H = [0.022, 0.02, 0.022];
+  for (const [x, z] of FAROLES) {
+    cubo(m, [x - 0.12, 0, z - 0.12], [x + 0.12, 0.05, z + 0.12], H);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) cubo(m, [x + a * 0.095 - 0.011, 0.05, z + b * 0.095 - 0.011], [x + a * 0.095 + 0.011, 0.36, z + b * 0.095 + 0.011], H);
+    tubo(m, [x, 0.05, z], [x, 0.17, z], 0.035, 0.034, [0.7, 0.6, 0.45], 0, 12);
+    for (const [y0, r0, y1, r1] of [[0.18, 0.01, 0.215, 0.024], [0.215, 0.024, 0.29, 0.002]]) tubo(m, [x, y0, z], [x, y1, z], r0, r1, [2.4, 1.5, 0.6], 7, 10);
+    tubo(m, [x, 0.36, z], [x, 0.47, z], 0.17, 0.035, H, 0, 4);
+    for (const q of [0, 1, 2, 3]) esfera(m, [x + cos(q * PI / 2 + 0.7) * 0.07, 0.42, z + sin(q * PI / 2 + 0.7) * 0.07], 0.045, NIEVE, 0, 10);
+    esfera(m, [x, 0.46, z], 0.05, NIEVE, 0, 10);
+  }
+
+  const k = mMuneco, CARBON = [0.01, 0.01, 0.012], RAMA = [0.08, 0.045, 0.025];
+  esfera(k, [0, 0.33, 0], 0.4, NIEVE, 0, 30); esfera(k, [0, 0.84, 0], 0.29, NIEVE, 0, 28); esfera(k, [0, 1.22, 0], 0.205, NIEVE, 0, 26);
+  for (const x of [-0.07, 0.07]) esfera(k, [x, 1.27, 0.188], 0.024, CARBON, 1, 10);
+  tubo(k, [0, 1.215, 0.19], [-0.05, 1.2, 0.42], 0.034, 0.003, [0.75, 0.22, 0.03], 0, 12);
+  for (let i = -2; i <= 2; i++) esfera(k, [i * 0.04, 1.13 + i * i * 0.009, 0.187 - i * i * 0.003], 0.014, CARBON, 0, 8);
+  for (const y of [0.72, 0.85, 0.97]) esfera(k, [0, y, y > 0.9 ? 0.262 : 0.285], 0.026, CARBON, 1, 10);
+  for (const l of [-1, 1]) {
+    tubo(k, [l * 0.24, 0.93, 0], [l * 0.6, 1.16, 0.08], 0.017, 0.01, RAMA);
+    tubo(k, [l * 0.5, 1.1, 0.06], [l * 0.58, 1.26, 0.06], 0.009, 0.004, RAMA); tubo(k, [l * 0.52, 1.11, 0.06], [l * 0.66, 1.1, 0.11], 0.009, 0.004, RAMA);
+  }
+  for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; esfera(k, [cos(a) * 0.175, 1.055 + 0.01 * sin(a * 3), sin(a) * 0.175], 0.056, [0.42, 0.025, 0.04], 6, 10); }
+  for (let i = 0; i < 6; i++) esfera(k, [0.11 + i * 0.008, 1.02 - i * 0.055, 0.21 + 0.055 * sin(i * 0.6)], 0.05, i % 2 ? [0.7, 0.62, 0.5] : [0.42, 0.025, 0.04], 6, 10);
+  tubo(k, [0.02, 1.36, 0], [0.025, 1.385, 0], 0.25, 0.25, CARBON, 6, 24); tubo(k, [0.025, 1.385, 0], [0.026, 1.386, 0], 0.25, 0.001, CARBON, 6, 24);
+  tubo(k, [0.025, 1.38, 0], [0.05, 1.64, 0], 0.155, 0.165, CARBON, 6, 24); tubo(k, [0.05, 1.64, 0], [0.05, 1.641, 0], 0.165, 0.001, CARBON, 6, 24);
+  tubo(k, [0.026, 1.39, 0], [0.032, 1.45, 0], 0.16, 0.161, [0.42, 0.025, 0.04], 3, 24);
+})();
+
+/* ---------- La pareja, de espaldas y mirando el árbol ---------- */
+// Colores de los abrigos: cámbialos si quieres que se parezcan más a ustedes.
+const ABRIGO_ELLA = [0.36, 0.02, 0.035], ABRIGO_EL = [0.03, 0.045, 0.085];
+const LUGAR = 6.3, mPareja = [];
+(() => {
+  const m = mPareja, PIEL = [0.36, 0.2, 0.13], PELO = [0.03, 0.016, 0.01], BOTA = [0.035, 0.022, 0.016], JEAN = [0.018, 0.026, 0.05];
+  // Cuerpo hecho de anillos elípticos: [y, x, z, radio x, radio z]
+  const lofta = (an, col, seg = 22) => {
+    const fin = [];
+    for (let i = 0; i < an.length - 1; i++) for (let q = 0; q < 5; q++) {
+      const t = q / 5, a = an[max(0, i - 1)], b = an[i], c = an[i + 1], d = an[min(an.length - 1, i + 2)];
+      fin.push(b.map((_, k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)));
+    }
+    fin.push(an[an.length - 1]);
+    const P = (i, j) => { const e = fin[i], a = j / seg * TAU; return [e[1] + cos(a) * e[3], e[0], e[2] + sin(a) * e[4]]; };
+    const N = (i, j) => {
+      const e = fin[i], a = j / seg * TAU, x = fin[max(0, i - 1)], y = fin[min(fin.length - 1, i + 1)];
+      return uni([cos(a) / max(e[3], 0.01), -((y[3] - x[3]) / ((y[0] - x[0]) || 0.01)) / max(e[3], 0.01), sin(a) / max(e[4], 0.01)]);
+    };
+    for (let i = 0; i < fin.length - 1; i++) for (let j = 0; j < seg; j++)
+      for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) vert(m, P(i + a, j + b), N(i + a, j + b), col, 6);
+  };
+  const bola = (o, rx, ry, rz, col) => {
+    const t = []; esfera(t, [0, 0, 0], 1, col, 6, 20);
+    for (let i = 0; i < t.length; i += 11) vert(m, [o[0] + t[i] * rx, o[1] + t[i + 1] * ry, o[2] + t[i + 2] * rz], uni([t[i + 3] / rx, t[i + 4] / ry, t[i + 5] / rz]), col, 6);
+  };
+  const brazo = (pts, radios, col) => {       // curva suave por varios puntos
+    const n = 14, c = t => { const x = t * (pts.length - 1), i = min(pts.length - 2, x | 0), u = x - i, a = pts[max(0, i - 1)], b = pts[i], d = pts[i + 1], e = pts[min(pts.length - 1, i + 2)];
+      return b.map((_, k) => 0.5 * (2 * b[k] + (d[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * u * u + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * u * u * u)); };
+    for (let i = 0; i < n; i++) { const ra = mix(radios[0], radios[1], i / n), rb = mix(radios[0], radios[1], (i + 1) / n); tubo(m, c(i / n), c((i + 1) / n), ra, rb, col, 6, 14); bola(c(i / n), ra, ra, ra, col); }
+    bola(c(1), radios[1], radios[1], radios[1], col);
+  };
+  const base = (x, h, abrigo, largo) => {
+    for (const l of [-1, 1]) {
+      tubo(m, [x + l * 0.055 * h, 0.05, LUGAR], [x + l * 0.05 * h, 0.52 * h, LUGAR], 0.042 * h, 0.06 * h, JEAN, 6, 14);
+      tubo(m, [x + l * 0.055 * h, 0.03, LUGAR], [x + l * 0.055 * h, 0.17 * h, LUGAR], 0.05 * h, 0.052 * h, BOTA, 6, 14);
+      bola([x + l * 0.058 * h, 0.04, LUGAR - 0.04], 0.052 * h, 0.04 * h, 0.09 * h, BOTA);
+    }
+    lofta([[largo, 0.142, 0.112], [largo + 0.02, 0.15, 0.118], [0.5, 0.128, 0.1], [0.6, 0.108, 0.082], [0.7, 0.118, 0.085], [0.77, 0.126, 0.08], [0.815, 0.095, 0.066], [0.85, 0.045, 0.045]]
+      .map(a => [a[0] * h, x, LUGAR, a[1] * h, a[2] * h]), abrigo);
+  };
+  const hA = 1.8, hB = 1.63, xA = 0.53, xB = 0.09;
+  // Quien abraza: abrigo azul, gorro y bufanda
+  base(xA, hA, ABRIGO_EL, 0.4);
+  const cA = [xA - 0.035, 0.925 * hA, LUGAR - 0.01];
+  bola(cA, 0.098, 0.128, 0.112, PIEL);
+  for (const c of [[xA - 0.035, 0.925 * hA], [xB + 0.1, 0.918 * hB]]) {
+    for (const l of [-1, 1]) bola([c[0] + l * 0.036, c[1] + 0.004, LUGAR - 0.112], 0.015, 0.005, 0.008, PELO);
+    bola([c[0], c[1] - 0.022, LUGAR - 0.12], 0.013, 0.02, 0.014, PIEL);
+    bola([c[0], c[1] - 0.06, LUGAR - 0.105], 0.022, 0.006, 0.008, [0.4, 0.07, 0.07]);
+  }
+  bola(mas(cA, [0, -0.02, 0.03]), 0.1, 0.09, 0.095, PELO);
+  bola(mas(cA, [0, 0.052, 0.006]), 0.113, 0.106, 0.124, [0.12, 0.125, 0.14]);
+  lofta([[-0.005, 0.116, 0.126], [0.02, 0.122, 0.132], [0.05, 0.117, 0.127]].map(a => [cA[1] + a[0] + 0.02, cA[0], cA[2] + 0.004, a[1], a[2]]), [0.09, 0.095, 0.11]);
+  lofta([[0.815, 0.085, 0.09], [0.835, 0.106, 0.108], [0.86, 0.1, 0.102], [0.88, 0.075, 0.08]].map(a => [a[0] * hA, xA - 0.01, LUGAR, a[1], a[2]]), [0.4, 0.3, 0.2]);
+  brazo([[xA + 0.2, 0.775 * hA, LUGAR], [xA + 0.27, 0.62 * hA, LUGAR + 0.03], [xA + 0.2, 0.49 * hA, LUGAR - 0.08]], [0.077, 0.055], ABRIGO_EL);
+  // Quien apoya la cabeza: abrigo vino y pelo largo
+  base(xB, hB, ABRIGO_ELLA, 0.34);
+  const cB = [xB + 0.1, 0.918 * hB, LUGAR - 0.01];
+  bola(cB, 0.092, 0.12, 0.106, PIEL);
+  bola(mas(cB, [0.004, 0.02, 0.018]), 0.105, 0.122, 0.112, PELO);
+  lofta([[0.665, 0.02, 0.012], [0.69, 0.07, 0.026], [0.76, 0.098, 0.044], [0.83, 0.098, 0.062], [0.9, 0.1, 0.086], [0.95, 0.09, 0.09], [0.98, 0.04, 0.05]]
+    .map(a => [a[0] * hB, xB + 0.1 * suave((a[0] - 0.62) / 0.3), LUGAR + 0.085 - 0.06 * suave((a[0] - 0.76) / 0.16), a[1], a[2]]), PELO, 26);
+  brazo([[xB - 0.18, 0.775 * hB, LUGAR], [xB - 0.245, 0.63 * hB, LUGAR + 0.02], [xB - 0.15, 0.52 * hB, LUGAR - 0.1]], [0.07, 0.048], ABRIGO_ELLA);
+  // El brazo que rodea la espalda y la mano sobre el hombro
+  brazo([[xA - 0.15, 0.775 * hA, LUGAR + 0.03], [xA - 0.3, 0.69 * hA, LUGAR + 0.17], [xB - 0.06, 0.665 * hA, LUGAR + 0.165], [xB - 0.215, 0.665 * hA, LUGAR + 0.07]], [0.074, 0.054], ABRIGO_EL);
+  bola([xB - 0.235, 0.662 * hA, LUGAR + 0.035], 0.048, 0.05, 0.066, [0.4, 0.3, 0.2]);
+})();
+
+const VINO = [0.3, 0.012, 0.03], ORO = [0.72, 0.43, 0.13], CREMA = [0.7, 0.62, 0.5], PINO = [0.015, 0.12, 0.08], AZUL = [0.025, 0.05, 0.16];
+// x, z, tamaño (ancho, alto, fondo), giro, papel, cinta, dibujo
+const regalos = [
+  [-1.88, 2.5, 0.6, 0.5, 0.6, 0.35, VINO, ORO, 0], [-0.98, 2.95, 0.56, 0.62, 0.56, -0.25, CREMA, VINO, 1],
+  [0, 2.75, 0.68, 0.46, 0.6, 0.15, PINO, ORO, 2], [0.95, 2.98, 0.54, 0.54, 0.54, -0.4, VINO, CREMA, 2],
+  [1.88, 2.5, 0.62, 0.62, 0.58, 0.3, AZUL, ORO, 3], [-1.42, 1.72, 0.66, 0.84, 0.62, -0.15, AZUL, CREMA, 2],
+  [-0.48, 1.86, 0.56, 0.78, 0.56, 0.4, ORO, VINO, 0], [0.5, 1.86, 0.58, 0.84, 0.58, -0.2, CREMA, PINO, 3],
+  [1.42, 1.72, 0.66, 0.76, 0.62, 0.25, VINO, ORO, 1]
+].slice(0, REGALOS.length).concat([[-2.32, 0.75, 0.6, 0.62, 0.6, 0.35, ORO, VINO, 4]]).map((r, i) => {
+  const secreto = i === REGALOS.length;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'regalo';
+  b.hidden = true;
+  b.setAttribute('aria-label', secreto ? 'Regalo escondido' : `Regalo ${i + 1} de ${REGALOS.length}`);
+  b.addEventListener('click', () => abrirRegalo(i));
+  const g = { x: r[0], z: r[1], esc: r.slice(2, 5), giro: r[5], a: r[6], b: r[7], dib: r[8], boton: b, k: 0, metaK: 0, tapa: 0, metaTapa: 0, salto: 0, visto: false, secreto, nace: secreto ? 0 : 1 };
+  b.addEventListener('pointerenter', () => { g.encima = true; });
+  b.addEventListener('pointerleave', () => { g.encima = false; });
+  $('regalos').append(b);
+  return g;
+});
+
+/* ---------- 1 + 1000 luces ---------- */
+for (let i = ramitas.length - 1; i > 0; i--) { const j = azar(0, i + 1) | 0; [ramitas[i], ramitas[j]] = [ramitas[j], ramitas[i]]; }
+const luces = Array.from({ length: 1001 }, (_, i) => {
+  const p = i ? ramitas[(i - 1) % ramitas.length] : PUNTA;
+  const l = { p: i > ramitas.length ? mas(p, [azar(-0.05, 0.05), azar(-0.05, 0.05), azar(-0.05, 0.05)]) : p, fase: azar(0, TAU), ritmo: azar(0.6, 2), salto: azar(0, 0.4) };
+  const q = azar(0, TAU), borde = azar() < 0.5 ? azar(0.95, 1) : sqrt(azar());
+  l.h = [borde * sin(q) ** 3, borde * (13 * cos(q) - 5 * cos(2 * q) - 2 * cos(3 * q) - cos(4 * q)) / 16];
+  l.rosa = i % 4 !== 0;
+  return l;
+});
+(() => {                                       // reparte las luces dentro de las letras
+  const o = document.createElement('canvas');
+  o.width = 800; o.height = 300;
+  const x = o.getContext('2d', { willReadFrequently: true });
+  let letra = 230;
+  const fuente = () => { x.font = `italic bold ${letra}px "Palatino Linotype", Palatino, Georgia, serif`; };
+  fuente();
+  letra *= min(1, 740 / x.measureText(EN_EL_CIELO).width);
+  fuente();
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(EN_EL_CIELO, 400, 150);
+  const d = x.getImageData(0, 0, 800, 300).data, pts = [];
+  for (let v = 0; v < 300; v += 2) for (let u = 0; u < 800; u += 2) if (d[(v * 800 + u) * 4 + 3] > 128) pts.push([(u - 400) / 400, (150 - v) / 400]);
+  luces.forEach((l, i) => { l.t = pts[((i * 617 % 1001) + azar()) / 1001 * pts.length | 0] || [0, 0]; });
+})();
+const nieve = Array.from({ length: 760 }, () => ({ x: azar(-6, 6), y: azar(0, 9), z: azar(-4, 11), v: azar(0.28, 0.6), f: azar(0, TAU), t: azar(0.03, 0.065) }));
+const chispas = [];
+
+/* ---------- WebGL ---------- */
+const gl = lienzo.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+const COMUN = `#version 300 es
+precision highp float;
+uniform vec3 uOjo; uniform float uLuz, uTiempo, uSombra, uLampara; uniform vec4 uFoco; uniform vec3 uFocoCol;
+const vec3 LUNA = vec3(.52,.62,-.35);
+const vec3 LAMP = vec3(-3.2,4.6,8.);
+const vec3 CALIDO = vec3(1.,.58,.24);
+const vec3 HOR=vec3(.02,.034,.078);
+float h1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float ruido(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+vec3 salida(vec3 c){ c*=uSombra; c=1.-exp(-c*1.4); return pow(c,vec3(1./2.2)); }
+// Luna, cielo, resplandor del árbol, lámpara suave de frente y foco móvil
+float lampara=1.;
+vec3 iluminar(vec3 p, vec3 n){
+  vec3 c = vec3(.036,.06,.125)*(.55+.45*n.y);
+  c += vec3(.42,.55,.85)*max(dot(n,normalize(LUNA)),0.)*.34;
+  vec3 e = vec3(0.,clamp(p.y+.35,.5,3.8),0.)-p; float d=length(e);
+  c += CALIDO*uLuz*(max(dot(n,e/d),0.)*1.5+.22)/(1.+d*d*.32);
+  c += vec3(1.,.72,.45)*(.13+.5*uLuz)*uLampara*lampara*max(dot(n,normalize(LAMP-p)),0.);
+  vec3 f = uFoco.xyz-p; float df=length(f);
+  c += uFocoCol*uFoco.w*(max(dot(n,f/df),0.)+.15)/(.12+df*df);
+  return c;
+}
+`;
+const SH = {
+  malla: [`#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aC; layout(location=3) in vec2 aM;
+uniform mat4 uVP; uniform vec3 uPos, uEsc; uniform float uGiro, uIncl, uTapa;
+out vec3 vP, vN, vC, vL, vNL; out vec2 vM;
+vec3 rx(vec3 p, float a){ float c=cos(a),s=sin(a); return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z); }
+vec3 ry(vec3 p, float a){ float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z); }
+void main(){
+  vec3 p=aP*uEsc, n=normalize(aN/uEsc); vL=p; vNL=aN;
+  vec3 b=vec3(0.,.8,-.53)*uEsc;
+  if(uTapa!=0.){ p=rx(p-b,-uTapa)+b; n=rx(n,-uTapa); }
+  p=rx(ry(p,uGiro),uIncl)+uPos; n=rx(ry(n,uGiro),uIncl);
+  vP=p; vN=n; vC=aC; vM=aM; gl_Position=uVP*vec4(p,1.);
+}`, COMUN + `
+in vec3 vP, vN, vC, vL, vNL; in vec2 vM; out vec4 sal;
+uniform vec3 uA, uB, uEsc; uniform float uDib, uAbierto; uniform sampler2D uIni;
+vec3 reflejo(vec3 d){
+  vec3 cielo=mix(vec3(.07,.10,.19),vec3(.015,.025,.06),clamp(d.y,0.,1.));
+  vec3 suelo=vec3(.10,.13,.21)+CALIDO*uLuz*.16;
+  vec3 c=mix(suelo,cielo,smoothstep(-.12,.12,d.y));
+  c+=vec3(1.5,1.2,.9)*(.35+uLuz)*smoothstep(.93,.985,dot(d,normalize(vec3(-.45,.55,.7))));
+  c+=vec3(.6,.75,1.1)*smoothstep(.985,.995,dot(d,normalize(LUNA)));
+  vec2 g=vec2(atan(d.z,d.x)*5.,d.y*8.), q=floor(g);
+  c+=CALIDO*uLuz*2.2*step(.45,h1(q))*smoothstep(.24,.04,length(fract(g)-.5-.25*(vec2(h1(q+3.),h1(q+7.))-.5)));
+  return c;
+}
+void main(){
+  vec3 n=normalize(vN), v=normalize(uOjo-vP); int t=int(vM.x+.5);
+  if(t!=0 && dot(n,v)<0.) n=-n;
+  vec3 c; float fres=pow(1.-max(dot(n,v),0.),5.);
+  if(t==0){
+    c=vC*iluminar(vP,n)*1.5;
+    c+=(vC*7.+vec3(.05,.03,.01))*CALIDO*vM.y*uLuz*.7;
+  } else if(t==1){
+    vec3 r=reflejo(reflect(-v,n)), col=vC; float esm=0.; int dib=int(vM.y+.5);
+    vec3 e=normalize(vNL); float lon=atan(e.z,e.x);
+    if(dib==1) esm=smoothstep(.02,.0,abs(abs(e.y)-.3)-.05)+smoothstep(.0,.03,.13*abs(sin(lon*5.))+.0-abs(e.y)+.02);
+    if(dib==2){ vec2 g=vec2(lon*2.55,e.y*4.); esm=smoothstep(.17,.12,length(fract(g)-.5)); }
+    if(dib==3) esm=smoothstep(.12,.0,abs(sin(lon*3.+e.y*4.))-.12);
+    esm=clamp(esm,0.,1.); col=mix(col,vec3(.8,.62,.34),esm);
+    c=col*iluminar(vP,n)*(.45+.6*esm)+r*mix(col*1.5+.05,vec3(1.),fres*.85+.05)*(1.-.6*esm);
+  } else if(t==5){
+    c=vC*(iluminar(vP,n)*.5+reflejo(reflect(-v,n)))+vC*uLuz*(.8+.7*max(dot(n,v),0.));
+  } else if(t==7){ c=vC*(.9+.1*sin(uTiempo*7.+vP.x*9.));
+  } else if(t==6){
+    float tela=.72+.38*ruido(vP.xy*vec2(70.,95.))+.2*ruido(vP.yz*34.);
+    float copo=smoothstep(.42,.72,n.y+.55*(ruido(vP.xz*30.+vP.y*9.)-.5));
+    vec3 base=mix(vC*tela,vec3(.6,.67,.78),copo*.85);
+    c=base*iluminar(vP,n)*1.35;
+    c+=(base*2.+.06)*(CALIDO*uLuz*1.1+vec3(.05,.08,.15))*pow(1.-max(dot(n,v),0.),2.6);
+  } else if(t==4){
+    float r=length(vC.xy); c=mix(vec3(2.6,1.9,1.),vec3(1.,.42,.1),smoothstep(0.,1.3,r))*uAbierto+vec3(.02);
+  } else {
+    vec3 a=abs(vNL); vec2 q=a.y>.7?vL.xz:(a.x>a.z?vL.zy:vL.xy);
+    bool cinta=t==3; float borde=1.;
+    if(t==2){
+      float w=.062; float dx=a.x>.7?9.:abs(vL.x)-w, dz=a.z>.7?9.:abs(vL.z)-w;
+      float d=min(dx,dz); if(d<0.) cinta=true; borde=mix(.55,1.,smoothstep(0.,.035,abs(d)));
+      if(cinta) borde=mix(.75,1.,smoothstep(0.,.012,-d));
+    }
+    vec3 base=uA; float brillo=.06;
+    if(cinta){ base=uB; brillo=.34; borde*=.9+.1*sin((a.y>.7?vL.x+vL.z:vL.y)*420.); }
+    else if(uDib>.5&&uDib<1.5){ base=mix(uA,uB,.75*smoothstep(.0,.08,sin(q.x*46.)-.72)); }
+    else if(uDib>1.5&&uDib<2.5){ vec2 g=q*9.; g.x+=.5*mod(floor(g.y),2.); base=mix(uB,uA,smoothstep(.13,.17,length(fract(g)-.5))); }
+    else if(uDib>2.5){ vec2 g=abs(fract(q*6.)-.5); base=mix(uB,uA,.35+.65*smoothstep(.0,.035,abs(g.x+g.y-.5))); }
+    if(uDib>3.5&&t==2&&a.y<.7&&vL.y<uEsc.y*.76){             // etiqueta con las iniciales
+      vec2 e=vec2(q.x*(a.x>a.z?-sign(vNL.x):sign(vNL.z)),q.y-uEsc.y*.4)/(uEsc.x*vec2(.38,.2));
+      if(max(abs(e.x),abs(e.y))<1.){ float ink=texture(uIni,e*.5*vec2(1.,1.)+.5).r; base=mix(vec3(.75,.66,.52),vec3(.3,.012,.03),ink); brillo=.03; borde=1.; cinta=false; }
+    }
+    n=normalize(n+.035*vec3(ruido(vL.xy*23.)-.5,0.,ruido(vL.zy*23.)-.5));
+    c=base*borde*iluminar(vP,n)*1.25*mix(.45,1.,smoothstep(0.,.28,vL.y));
+    c+=reflejo(reflect(-v,n))*mix(base*1.6+.03,vec3(1.),fres*.5)*brillo*(cinta?1.6:1.4);
+  }
+  c=mix(HOR,c,exp(-max(length(uOjo-vP)-21.,0.)*.03));
+  sal=vec4(salida(c),1.);
+}`],
+  fondo: [`#version 300 es
+layout(location=0) in vec2 aP; out vec2 vP; void main(){ vP=aP; gl_Position=vec4(aP,1.,1.); }`, COMUN + `
+in vec2 vP; out vec4 sal;
+uniform vec3 uDer, uArr, uFre; uniform vec2 uTan; uniform vec4 uReg[12]; uniform float uPasos, uAurora; uniform vec2 uFar[4]; uniform vec4 uNieve; uniform float uTrazo; uniform sampler2D uIni;
+float grabado(vec2 p){ vec2 q=(p-uNieve.xy)/uNieve.zw*vec2(.5,-.5)+.5; if(uTrazo<=0.) return 0.;
+  return textureLod(uIni,clamp(q,0.,1.),1.).r*smoothstep(q.x-.02,q.x+.02,uTrazo*1.05); } uniform vec2 uLunaP; uniform float uAsp;
+float cresta(float x){ return .5*ruido(vec2(x*5.,1.))+.3*ruido(vec2(x*13.,4.))+.12*ruido(vec2(x*37.,9.)); }
+float pinos(float x, float esc, float s){
+  float m=0.;
+  for(float k=-1.;k<2.;k++){ float c=floor(x*esc)+k; float r=h1(vec2(c,s)); float cx=(c+.5+.6*(r-.5))/esc;
+    float al=mix(.45,1.,h1(vec2(c,s+5.)))/esc*1.35; float d=abs(x-cx)*esc*2.1; float esca=.12*fract((1.-d)*5.);
+    m=max(m,al*(1.-d-esca)); }
+  return max(m,0.);
+}
+float pisada(vec2 p, float cx){
+  float paso=.36, c=floor(p.y/paso), s=mod(c,2.)*2.-1.;
+  vec2 q=vec2(p.x-cx-s*.1, p.y-(c+.5)*paso);
+  float suela=length(q/vec2(.062-.012*step(0.,q.y),.145));
+  return smoothstep(1.25,.75,suela);
+}
+float huellas(vec2 p){
+  if(p.y<uPasos||p.y>15.) return 0.;
+  if(uTrazo>0.){ vec2 a=abs(p-uNieve.xy)/uNieve.zw; if(max(a.x,a.y)<1.) return 0.; }
+  float c=.3*sin(p.y*.42)+.02*p.y;
+  return max(pisada(p,c-.34),pisada(p+vec2(0.,.17),c+.3));
+}
+float relieve(vec2 p){ return .22*ruido(p*.55)+.06*ruido(p*2.3)+.018*ruido(p*9.)-.075*huellas(p)-.085*grabado(p); }
+void main(){
+  lampara=.4;
+  vec3 d=normalize(uFre+uDer*vP.x*uTan.x+uArr*vP.y*uTan.y); vec3 c;
+  if(d.y<-.012){
+    float t=-uOjo.y/d.y; vec3 p=uOjo+d*t; float niebla=1.-exp(-max(t-16.,0.)*.035);
+    vec2 e=vec2(.03,0.); float h=relieve(p.xz);
+    vec3 n=normalize(vec3(h-relieve(p.xz+e.xy),e.x*1.6,h-relieve(p.xz+e.yx)));
+    vec3 alb=vec3(.72,.79,.92);
+    float som=1.;
+    float r=length(p.xz); som*=mix(.32,1.,smoothstep(.25,1.9,r));
+    vec2 ls=normalize(-LUNA.xz); float al=dot(p.xz,ls), la=abs(dot(p.xz,vec2(-ls.y,ls.x)));
+    float cono=1.55*(1.-al/6.6); float luna=al>0.?smoothstep(-.35,.35,la-cono):1.;
+    for(int i=0;i<12;i++){ vec2 q=p.xz-uReg[i].xy; som*=1.-uReg[i].w*.72*smoothstep(uReg[i].z*1.25,uReg[i].z*.45,length(q)); }
+    for(int i=9;i<11;i++){ vec4 g=uReg[i]; float dz=p.z-g.y;   // sombras que alarga la luz del árbol
+      if(g.w>0.&&dz>0.) som*=1.-.6*uLuz*exp(-dz*.22)*smoothstep(.36,.08,abs(p.x-g.x*p.z/g.y)/(1.+dz*.1)); }
+    vec3 l=iluminar(p,n); l-=vec3(.42,.55,.85)*.34*max(dot(n,normalize(LUNA)),0.)*(1.-luna)*.85;
+    for(int i=0;i<4;i++){ vec2 q=p.xz-uFar[i]; float r2=dot(q,q); l+=CALIDO*(.5+.06*sin(uTiempo*6.+float(i)*2.))/(.1+r2*1.6)*smoothstep(.01,.05,r2); }
+    vec2 qc=p.xz-vec2(-3.25,-9.4); l+=CALIDO*1.3*exp(-dot(qc,qc*vec2(.45,.7)));
+    som*=1.-.6*smoothstep(.62,.2,length(p.xz-vec2(2.5,-1.3)));
+    c=alb*max(l,0.)*som*.62; c*=1.-.35*huellas(p.xz); c*=1.-.5*grabado(p.xz);
+    vec2 g=p.xz*38.; vec2 ig=floor(g); float br=step(.985,h1(ig))*pow(.5+.5*sin(uTiempo*1.7+h1(ig+9.)*40.),8.);
+    c+=br*smoothstep(.35,.05,length(fract(g)-.5))*vec3(.8,.85,1.)*exp(-t*.05)*.9;
+    c=mix(c,HOR,niebla);
+  } else {
+    float x=atan(d.x,-d.z), y=d.y;
+    c=mix(HOR*1.15,vec3(.0025,.006,.021),smoothstep(0.,.34,y));
+    vec2 b=vec2(x+y*.6,y-x*.35); float via=smoothstep(.13,0.,abs(b.y-.24+.03*ruido(b*9.)))*ruido(b*16.);
+    c+=vec3(.05,.055,.095)*via*.55;
+    for(float k=0.;k<3.;k++){                   // cortinas de aurora
+      float o=ruido(vec2(x*3.+k*7.,uTiempo*.05+k))-.5, b0=.085+k*.045+o*.12+.02*sin(x*9.+uTiempo*.11+k*2.);
+      float h=y-b0, ray=.45+.55*ruido(vec2((x+o*.25)*46.+k*31.,uTiempo*.22+h*3.));
+      float in1=smoothstep(-.008,.014,h)*exp(-max(h,0.)*(13.-k*2.))*ray*smoothstep(.2,.7,ruido(vec2(x*2.2-uTiempo*.03,k*5.+uTiempo*.02))+.2);
+      c+=mix(vec3(.03,.34,.2),vec3(.23,.07,.36),clamp(h*8.+k*.12,0.,1.))*in1*uAurora*.62; }
+    for(float k=0.;k<2.;k++){ vec2 g=vec2(x,y)*(95.+k*85.); vec2 i=floor(g); float q=h1(i+k*17.);
+      float s=step(.9,q)*smoothstep(.13,.0,length(fract(g)-.5-.3*(vec2(h1(i+2.),h1(i+5.))-.5)));
+      c+=s*(.35+.65*h1(i+1.))*(.75+.25*sin(uTiempo*(1.+q)+q*90.))*vec3(.75,.82,1.)*smoothstep(.02,.15,y); }
+    vec2 m=(vP-uLunaP)*vec2(uAsp,1.); float r=length(m)/.052;
+    c+=vec3(.16,.21,.34)*exp(-r*.6)*.8;
+    vec2 mc=m/.052; float man=ruido(mc*2.2+4.)*.6+ruido(mc*5.+1.)*.3;
+    c=mix(c,vec3(1.15,1.08,.92)*(1.05-.55*man)*(1.-.25*r*r),smoothstep(1.03,.97,r));
+    float mo=.022+.055*cresta(x+3.); 
+    if(y<mo){ float nv=smoothstep(.35,.75,ruido(vec2(x*60.,y*90.))+(y/mo-.55)); c=mix(vec3(.012,.021,.05),vec3(.05,.072,.13),nv*.75); c=mix(HOR,c,smoothstep(0.,.05,y)); }
+    float a1=.004+pinos(x+7.,42.,1.), a2=pinos(x+2.,26.,2.)-.004;
+    c=mix(c,vec3(.0095,.018,.04),smoothstep(-.0012,.0012,a1-y));
+    c=mix(c,vec3(.0035,.008,.019),smoothstep(-.0012,.0012,a2-y));
+    c=mix(HOR,c,smoothstep(-.012,.016,y));
+  }
+  sal=vec4(salida(c)+(h1(gl_FragCoord.xy)-.5)/255.,1.);
+}`],
+  brillo: [`#version 300 es
+layout(location=0) in vec4 aP; layout(location=1) in vec4 aC; uniform mat4 uVP; uniform float uPx; out vec4 vC;
+void main(){ gl_Position=uVP*vec4(aP.xyz,1.); gl_PointSize=max(1.5,aP.w*uPx/gl_Position.w); gl_Position.z-=.004*gl_Position.w; vC=aC; }`, `#version 300 es
+precision highp float; in vec4 vC; out vec4 sal;
+void main(){ float d=length(gl_PointCoord-.5)*2.; if(d>1.) discard;
+  float halo=(exp(-d*4.2)-.015)*.8, nuc=exp(-d*d*70.);
+  sal=vec4((vC.rgb*halo+mix(vC.rgb,vec3(1.,.9,.7),.8)*nuc)*vC.a,1.); }`]
+};
+function texturaIniciales() {
+  const o = document.createElement('canvas');
+  o.width = 1024; o.height = 512;
+  const x = o.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512);
+  x.fillStyle = '#fff';
+  x.font = 'italic bold 400px "Palatino Linotype", Palatino, Georgia, serif';
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillText(INICIALES[0], 210, 395, 330); x.fillText(INICIALES[1], 800, 395, 330);
+  x.beginPath();
+  x.moveTo(505, 375);
+  x.bezierCurveTo(360, 270, 395, 165, 455, 170); x.bezierCurveTo(490, 172, 503, 200, 505, 215);
+  x.bezierCurveTo(507, 200, 520, 172, 555, 170); x.bezierCurveTo(615, 165, 650, 270, 505, 375);
+  x.fill();
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, o);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+let prog = {}, vaos = {}, bufBrillo;
+const datosBrillo = new Float32Array(8 * 4600);
+function preparar() {
+  texturaIniciales();
+  for (const k in SH) {
+    const p = gl.createProgram();
+    SH[k].forEach((src, i) => {
+      const s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(k + i + ': ' + gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    });
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    const u = {};
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n.replace('[0]', '')] = gl.getUniformLocation(p, n); }
+    prog[k] = { p, u };
+  }
+  const subir = (nombre, datos, partes) => {
+    const v = gl.createVertexArray(), b = gl.createBuffer();
+    gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, datos, nombre === 'brillo' ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    const tot = partes.reduce((x, y) => x + y); let o = 0;
+    partes.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, tot * 4, o * 4); o += n; });
+    vaos[nombre] = { v, n: datos.length / tot };
+    return b;
+  };
+  subir('arbol', new Float32Array(arbol), [3, 3, 3, 2]);
+  subir('estrella', new Float32Array(mEstrella), [3, 3, 3, 2]);
+  subir('paisaje', new Float32Array(mPaisaje), [3, 3, 3, 2]);
+  subir('muneco', new Float32Array(mMuneco), [3, 3, 3, 2]);
+  subir('pareja', new Float32Array(mPareja), [3, 3, 3, 2]);
+  subir('caja', new Float32Array(mCaja), [3, 3, 3, 2]);
+  subir('tapa', new Float32Array(mTapa), [3, 3, 3, 2]);
+  subir('fondo', new Float32Array([-1, -1, 3, -1, -1, 3]), [2]);
+  bufBrillo = subir('brillo', datosBrillo, [4, 4]);
+}
+let hay3d = !!gl;
+if (hay3d) try { preparar(); } catch (e) { console.error(e); hay3d = false; }
+if (!hay3d) document.body.classList.add('sin3d');
+lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); hay3d = false; });
+lienzo.addEventListener('webglcontextrestored', () => { preparar(); hay3d = true; });
+
+/* ---------- Cámara ---------- */
+const TAN = Math.tan(16 * PI / 180);
+let W, H, asp, dist, calidad = min(devicePixelRatio || 1, 2);
+let giro = 0, metaGiro = 0, arrastre = null;
+let ojo, der, arr, fre, VP;
+function medir() {
+  W = innerWidth; H = innerHeight; asp = W / H;
+  lienzo.width = W * calidad; lienzo.height = H * calidad;
+  dist = max(15.4, 2.4 + 4.75 / (2 * TAN * asp));
+}
+function camara(s) {
+  giro = mix(giro, metaGiro, quieto ? 1 : 0.08);
+  const a = giro + (quieto ? 0 : sin(s * 0.17) * 0.05), blanco = [0, pareja ? 2.35 : 2.15, 0];
+  const lejos = dist * (pareja ? 1.06 - 0.1 * suave(acercar) : 1);
+  ojo = [sin(a) * lejos, pareja ? 1.75 : 1.3 + dist * 0.15, cos(a) * lejos];
+  fre = uni(mas(blanco, ojo, -1)); der = uni(cruz(fre, [0, 1, 0])); arr = cruz(der, fre);
+  const n = 0.5, f = 90, sx = 1 / (TAN * asp), sy = 1 / TAN, A = -(f + n) / (f - n), B = -2 * f * n / (f - n);
+  const d = pto(fre, ojo);
+  VP = new Float32Array([
+    der[0] * sx, arr[0] * sy, -fre[0] * A, fre[0], der[1] * sx, arr[1] * sy, -fre[1] * A, fre[1],
+    der[2] * sx, arr[2] * sy, -fre[2] * A, fre[2], -pto(der, ojo) * sx, -pto(arr, ojo) * sy, d * A + B, -d]);
+}
+function proyectar(p) {
+  const d = mas(p, ojo, -1), z = pto(d, fre);
+  return [W / 2 * (1 + pto(d, der) / (z * TAN * asp)), H / 2 * (1 - pto(d, arr) / (z * TAN)), H / 2 / (z * TAN)];
+}
+const lunaX = () => (asp < 1 ? 0.66 : 0.52) - giro * 0.5;
+const enVista = (x, y, z) => mas(mas(mas(ojo, fre, z), der, x * z * TAN * asp), arr, y * z * TAN);
+const situar = (e, x, y) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; };
+lienzo.addEventListener('pointerdown', e => { arrastre = [e.clientX, metaGiro]; lienzo.setPointerCapture(e.pointerId); });
+lienzo.addEventListener('pointermove', e => { if (arrastre) metaGiro = max(-0.7, min(0.7, arrastre[1] - (e.clientX - arrastre[0]) / W * 1.6)); });
+for (const t of ['pointerup', 'pointercancel']) lienzo.addEventListener(t, () => { arrastre = null; });
+
+/* ---------- Dibujo ---------- */
+let edad = -1, nacio = false, antes = 0, lentos = 0;
+let corazon = 0, metaCorazon = 0, escrito = 0, metaEscrito = 0, foco = null, sombra = 1, vistos = 0, fulgor = 0;
+let trazo = 0, compas = 0, baile = 0, bailando = false, vaiven = 0, aurora = 0, saltoMuneco = 9, brinco = 0, giroMuneco = 0, fiesta = 0, cohete = 0, humo = 0;
+const CENTRO = [0.31, 0, LUGAR];
+const girar = p => [cos(baile) * p[0] + sin(baile) * p[2], p[1], -sin(baile) * p[0] + cos(baile) * p[2]];
+let pareja = false, oscuro = false, acercar = 0;   // paisaje final
+let nB = 0;
+function brillar(p, t, c, a) {
+  if (nB >= 4600 || a <= 0.004) return;
+  datosBrillo.set([p[0], p[1], p[2], t, c[0], c[1], c[2], a], nB++ * 8);
+}
+const C_ORO = [1, 0.56, 0.2], C_ROSA = [1, 0.22, 0.32], C_NIEVE = [0.55, 0.62, 0.75], C_AZUL = [0.75, 0.82, 1];
+const PRIMERA = [0, 2.35, 2.3];
+function recorrido(t) {                        // la primera luz rodea el árbol hasta la punta
+  const e = suave(t), a = PI / 2 + e * TAU * 1.5, y = mix(PRIMERA[1], PUNTA[1], e) - 0.9 * sin(e * PI) * (1 - e);
+  const r = mix(2.3, 0, Math.pow(e, 1.6));
+  return [cos(a) * r, y, sin(a) * r];
+}
+
+function dibujar(ahora) {
+  requestAnimationFrame(dibujar);
+  const s = ahora / 1000, real = min(1, max(0, s - antes)), dt = min(0.05, real);
+  antes = s;
+  if (!quieto && real > 0.034 && nacio && !document.hidden) { if (++lentos > 45 && calidad > 1) { calidad = max(1, calidad * 0.75); lentos = 0; medir(); } } else lentos = max(0, lentos - 1);
+  camara(s);
+  if (nacio) edad = quieto ? 99 : edad + real;
+  const paso = quieto ? 1 : real / 2.8;
+  corazon = hacia(corazon, metaCorazon, paso);
+  escrito = hacia(escrito, metaEscrito, paso);
+  if (metaCorazon === 0 && corazon === 0) escrito = metaEscrito = 0;
+  if (pareja) acercar = hacia(acercar, 1, quieto ? 1 : real / 14);
+  sombra = hacia(sombra, oscuro ? 0 : foco !== null ? 0.3 : metaCorazon ? 0.5 : 1, quieto ? 1 : real * 1.1);
+  if (vistos === REGALOS.length) fulgor = hacia(fulgor, 1, quieto ? 1 : real);
+  const encendido = suave((edad - 3.2) / 3.6) * (1 - 0.82 * suave(corazon));
+  nB = 0;
+
+  /* Luces */
+  const vuelo = nacio ? lim(edad / 3.4) : 0, guia = recorrido(vuelo);
+  let focoP = guia, focoI = nacio ? mix(0.75, 0.3, vuelo) : 0.75 + (quieto ? 0 : 0.1 * sin(s * 2)), focoC = [1, 0.62, 0.3];
+  const prof = pareja ? dist * 0.42 : dist - 3.2;
+  const centro = enVista(0, 0.1, prof), medioAlto = prof * TAN, medioAncho = medioAlto * asp;
+  const latido = quieto ? 1 : 1 + 0.035 * sin(s * 2.6) ** 8;
+  const th = min(medioAncho * 0.8, medioAlto * 0.55) * latido, tw = min(medioAncho * 0.95, medioAlto * 1.1);
+  for (let i = 0; i < luces.length; i++) {
+    const l = luces[i], m = suave((corazon - l.salto) / 0.6), k = suave((escrito - l.salto) / 0.6);
+    const on = i ? lim((edad - 3.3 - (ALTO - l.p[1]) * 0.62) * 3) : 1;
+    if (!on) continue;
+    let p = i ? l.p : guia;
+    if (m > 0) {
+      const arco = (sin(PI * m) + sin(PI * k)) * 0.45;
+      const q = mas(mas(centro, der, mix(l.h[0] * th, l.t[0] * tw, k) + cos(l.fase) * arco), arr, mix(l.h[1] * th, l.t[1] * tw, k) + sin(l.fase) * arco);
+      p = [mix(p[0], q[0], m), mix(p[1], q[1], m), mix(p[2], q[2], m)];
+    }
+    const tit = quieto ? 0.9 : 0.78 + 0.22 * sin(s * l.ritmo + l.fase);
+    if (i === 0) {
+      const base = mix(1.5, 1.15, vuelo) + fulgor * (0.9 + (quieto ? 0 : 0.35 * sin(s * 2.4)));
+      brillar(p, mix(base, 0.3, m), C_ORO, 1);
+      continue;
+    }
+    const color = k > 0.5 ? C_ORO : m > 0.5 && l.rosa ? C_ROSA : C_ORO;
+    const chispazo = 1 + 1.6 * (1 - lim((edad - 3.6 - (ALTO - l.p[1]) * 0.62) * 1.2)) * (quieto ? 0 : 1);
+    brillar(p, mix(0.17 * chispazo, mix(th * 0.13, tw * 0.075, k), m), color, on * tit * mix(0.85, 0.9, m));
+  }
+  if (corazon > 0.3) { focoP = mas(centro, fre, -0.5); focoI = 2.2 * suave(corazon); focoC = mix(0, 1, suave(escrito)) > 0.5 ? [1, 0.62, 0.3] : [1, 0.25, 0.32]; }
+
+  /* Regalos */
+  regalos.forEach((g, i) => {
+    g.k = hacia(g.k, g.metaK, quieto ? 1 : real / 1.25);
+    if (g.k > 0.92 || g.metaK === 0) g.tapa = hacia(g.tapa, g.metaTapa, quieto ? 1 : real / 0.9);
+    g.salto = mix(g.salto, g.encima && foco === null && !g.boton.hidden ? 1 : 0, quieto ? 1 : 0.15);
+    const e = suave(g.k), frente = enVista(0, -0.72, 6.2), casa = [g.x, g.salto * 0.12, g.z];
+    if (g.secreto) g.nace = hacia(g.nace, g.boton.hidden ? 0 : 1, quieto ? 1 : real / 1.2);
+    const tam = suave(g.nace) * mix(1, min(1.5, 6.2 * TAN * asp * 0.95 / g.esc[0]), e);
+    g.pos = [mix(casa[0], frente[0], e), mix(casa[1], frente[1], e) + sin(e * PI) * 0.8, mix(casa[2], frente[2], e)];
+    if (e === 1 && !quieto) g.pos[1] += 0.02 * sin(s * 1.6);
+    g.tam = g.esc.map(x => x * tam);
+    g.rot = g.giro * (1 - e) + (0.55 + giro) * e + (quieto ? 0 : TAU * e);
+    g.incl = 0.2 * e;
+    if (!g.boton.hidden) {
+      const c = proyectar([g.x, g.esc[1] * 0.55, g.z]), w = max(44, g.esc[0] * c[2] * 1.15), h = max(44, g.esc[1] * c[2] * 1.3);
+      g.boton.style.width = w + 'px'; g.boton.style.height = h + 'px';
+      situar(g.boton, c[0] - w / 2, c[1] - h / 2);
+    }
+    if (g.tapa > 0.02) {
+      const boca = [g.pos[0], g.pos[1] + 0.82 * g.tam[1], g.pos[2]], a = suave(g.tapa);
+      brillar(mas(boca, fre, -g.tam[0] * 0.8), g.tam[0] * 2.4, C_ORO, a * (foco === i ? 0.75 : 0.42));
+      if (foco === i) {
+        focoP = mas(boca, [0, 0.22, 0]); focoI = 0.35 * a; focoC = [1, 0.62, 0.3];
+        if (!quieto && Math.random() < real * 34) chispas.push({ p: mas(boca, [(Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4]), v: [(Math.random() - 0.5) * 0.35, 0.3 + Math.random() * 0.6, (Math.random() - 0.5) * 0.35], vida: 1, t: 0.05 + Math.random() * 0.07 });
+      }
+      if (foco === i && !g.estallo && !quieto) {
+        g.estallo = true;
+        for (let q = 0; q < 110; q++) { const a2 = Math.random() * TAU, f = Math.random() * 0.9; chispas.push({ p: boca.slice(), v: [cos(a2) * f, 0.7 + Math.random() * 1.7, sin(a2) * f], vida: 1, t: 0.05 + Math.random() * 0.1 }); }
+      }
+    }
+  });
+  for (let i = chispas.length - 1; i >= 0; i--) {
+    const c = chispas[i];
+    c.vida -= dt * 0.55; c.v[1] -= dt * 0.75; c.p = mas(c.p, c.v, dt);
+    if (c.roce) c.v = c.v.map(v => v * (1 - dt * c.roce));
+    if (c.vida <= 0) chispas.splice(i, 1); else brillar(c.p, c.t, c.col || C_ORO, c.vida);
+  }
+  if (!quieto) for (const n of pareja ? nieve : nieve.slice(0, 380)) {
+    n.y -= n.v * dt;
+    if (n.y < 0) n.y = 9;
+    brillar([n.x + sin(s * 0.5 + n.f) * 0.3, n.y, n.z], n.t * 1.7, C_NIEVE, (pareja ? 1 : 0.7) * lim(n.y * 2));
+  }
+  if (!quieto) {                                // una estrella fugaz de vez en cuando
+    const c = (s % 17) / 0.9;
+    if (c < 1) for (let i = 0; i < 26; i++) { const q = c - i * 0.012; if (q > 0) brillar(enVista(0.95 - q * 1.3, 0.93 - q * 0.28, 60), 0.75 * (1 - i / 26), C_AZUL, (1 - i / 26) * sin(c * PI) * 0.8); }
+  }
+
+  /* Humo, faroles, ventanas, muñeco, fuegos y baile */
+  aurora = hacia(aurora, nacio ? (pareja ? 1 : 0.55) * lim((edad - 5) / 4) : 0, quieto ? 1 : real * 0.3);
+  const chim = [CABANA[0] + 0.8, 3.1, CABANA[2] - 0.17];
+  if (!quieto) for (let i = 0; i < 16; i++) {
+    const t = (s * 0.075 + i / 16) % 1;
+    brillar([chim[0] + t * 0.9 + 0.12 * sin(t * 9 + i), chim[1] + t * 2.1, chim[2]], 0.5 + t * 1.5, [0.26, 0.29, 0.38], sin(t * PI) * 0.2);
+  }
+  for (const x of [-0.8, 0.8]) brillar([CABANA[0] + x, 0.92, CABANA[2] + 1.35], 2, C_ORO, 0.24);
+  FAROLES.forEach(([x, z], i) => brillar([x, 0.24, z], 0.85, C_ORO, 0.6 + (quieto ? 0 : 0.07 * sin(s * 6 + i * 2))));
+  saltoMuneco += real;
+  brinco = saltoMuneco < 1.8 && !quieto ? Math.abs(sin(saltoMuneco / 0.6 * PI)) * 0.28 : 0;
+  giroMuneco = saltoMuneco < 1.8 ? 0.35 * sin(saltoMuneco / 0.9 * PI) : 0;
+  if (humo > 0 && !quieto) { humo -= real; if (Math.random() < real * 45) chispas.push({ p: chim.slice(), v: [0.1 + Math.random() * 0.5, 1 + Math.random() * 0.7, 0], vida: 1.3, t: 0.12 + Math.random() * 0.16, col: C_ROSA, roce: 0.4 }); }
+  if (fiesta > 0 && !quieto) {
+    fiesta -= real; cohete -= real;
+    if (cohete <= 0) {
+      cohete = 0.55 + Math.random() * 0.7;
+      const o = enVista((Math.random() * 2 - 1) * 0.85, 0.5 + Math.random() * 0.38, 29), col = [C_ORO, C_ROSA, [0.35, 0.75, 1], [0.35, 1, 0.55], [0.8, 0.4, 1]][Math.random() * 5 | 0];
+      for (let i = 0; i < 95; i++) {
+        const y = 1 - 2 * (i + 0.5) / 95, h = sqrt(1 - y * y), a = i * 2.39996, f = (1.7 + Math.random() * 0.25) * (i % 3 ? 1 : 0.55);
+        chispas.push({ p: o.slice(), v: [cos(a) * h * f, y * f + 0.25, sin(a) * h * f], vida: 0.9 + Math.random() * 0.35, t: 0.22, col: i % 3 ? col : C_ORO, roce: 0.75 });
+      }
+    }
+  }
+  if (bailando && !quieto) {
+    compas += real; baile = mix(baile, 0.62 * sin(compas * 0.85), 0.08); vaiven = 0.02 * Math.abs(sin(compas * 1.7));
+    for (let i = 0; i < 46; i++) { const a = i / 46 * TAU * 2 + s * 0.9, h = i / 46; brillar([CENTRO[0] + cos(a) * (0.95 - 0.25 * h), 0.08 + h * 2.1, CENTRO[2] + sin(a) * (0.95 - 0.25 * h)], 0.1, i % 3 ? C_ORO : C_ROSA, 0.35 + 0.45 * sin(s * 3 + i) ** 2); }
+  } else { baile = quieto ? 0 : mix(baile, 0, 0.04); vaiven = 0; compas = 0; }
+
+  /* Botones sobre la escena */
+  const colocar = (b, p, w, h) => { const c = proyectar(p), a = max(44, w * c[2]), l = max(44, h * c[2]); b.style.width = a + 'px'; b.style.height = l + 'px'; situar(b, c[0] - a / 2, c[1] - l / 2); };
+  colocar(secretos.muneco, mas(MUNECO, [0, 1, 0]), 0.95, 1.5);
+  colocar(secretos.cabana, mas(CABANA, [0, 1.4, 1]), 3, 2.8);
+  secretos.luna.style.width = secretos.luna.style.height = '64px';
+  situar(secretos.luna, W / 2 * (1 + lunaX()) - 32, H / 2 * (1 - 0.66) - 32);
+
+  if (!luz.hidden) { const c = proyectar(PRIMERA); situar(luz, c[0], c[1]); if (document.body.dataset.escena === 'inicio') pista.style.cssText = `bottom:auto;top:${c[1] + 74}px`; }
+  if (!estrella.hidden) { const c = proyectar(PUNTA); situar(estrella, c[0], c[1]); }
+  if (!hay3d) return;
+
+  /* Escena */
+  gl.viewport(0, 0, lienzo.width, lienzo.height);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  const comunes = u => {
+    gl.uniform3fv(u.uOjo, ojo); gl.uniform1f(u.uLuz, encendido); gl.uniform1f(u.uTiempo, quieto ? 0 : s); gl.uniform1f(u.uSombra, sombra); gl.uniform1f(u.uLampara, pareja ? 0.3 : 1);
+    gl.uniform4f(u.uFoco, focoP[0], focoP[1], focoP[2], focoI); gl.uniform3fv(u.uFocoCol, focoC);
+  };
+  let { p, u } = prog.fondo;
+  gl.useProgram(p); comunes(u);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  gl.uniform3fv(u.uDer, der); gl.uniform3fv(u.uArr, arr); gl.uniform3fv(u.uFre, fre);
+  gl.uniform2f(u.uTan, TAN * asp, TAN); gl.uniform1f(u.uAsp, asp);
+  gl.uniform2f(u.uLunaP, lunaX(), 0.66);
+  gl.uniform4fv(u.uReg, regalos.concat(Array(9).fill(null)).slice(0, 9).flatMap(g => g ? [g.x, g.z, g.esc[0], (1 - suave(g.k * 2)) * (1 - 0.4 * g.salto)] : [0, 0, 1, 0])
+    .concat([[0.53, 0.34], [0.09, 0.32]].flatMap(([x, t]) => { const q = girar([x - CENTRO[0], 0, 0]); return [CENTRO[0] + q[0], CENTRO[2] + q[2], t, pareja ? 1 : 0]; }))
+    .concat([regalos[REGALOS.length]].flatMap(g => [g.x, g.z, g.esc[0], suave(g.nace) * (1 - suave(g.k * 2))])));
+  trazo = hacia(trazo, pareja || regalos[REGALOS.length].visto && foco === null ? 1 : 0, quieto ? 1 : real / 3);
+  const alta = asp < 1.4, sitio = alta ? (pareja ? [0.2, 7.75, 0.85, 0.75] : [0.15, 5.1, 1.05, 1.05]) : pareja ? [2.85, 5, 0.95, 1.25] : [3.35, 3.7, 1.05, 1.2];
+  gl.uniform4fv(u.uNieve, sitio); gl.uniform1f(u.uTrazo, suave(trazo));
+  gl.uniform2fv(u.uFar, FAROLES.flat()); gl.uniform1f(u.uAurora, aurora);
+  gl.uniform1f(u.uPasos, pareja ? LUGAR + 0.1 : 3.55);
+  gl.bindVertexArray(vaos.fondo.v); gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  ({ p, u } = prog.malla);
+  gl.useProgram(p); comunes(u);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+  gl.uniformMatrix4fv(u.uVP, false, VP);
+  const pieza = (nombre, pos, esc, rot, incl, tapa) => {
+    gl.uniform3fv(u.uPos, pos); gl.uniform3fv(u.uEsc, esc); gl.uniform1f(u.uGiro, rot); gl.uniform1f(u.uIncl, incl); gl.uniform1f(u.uTapa, tapa);
+    gl.bindVertexArray(vaos[nombre].v); gl.drawArrays(gl.TRIANGLES, 0, vaos[nombre].n);
+  };
+  pieza('arbol', [0, 0, 0], [1, 1, 1], 0, 0, 0);
+  pieza('paisaje', [0, 0, 0], [1, 1, 1], 0, 0, 0);
+  pieza('muneco', mas(MUNECO, [0, brinco, 0]), [1, 1, 1], -0.3 + (quieto ? 0 : giroMuneco), 0, 0);
+  if (pareja) { const a = girar(CENTRO); pieza('pareja', [CENTRO[0] - a[0], vaiven, CENTRO[2] - a[2]], [1, 1, 1], baile, 0, 0); }
+  pieza('estrella', PUNTA, [1, 1, 1], quieto ? 0.25 : sin(s * 0.5) * 0.5, 0, 0);
+  regalos.forEach((g, i) => {
+    if (!g.nace) return;
+    gl.uniform1f(u.uSombra, foco === i || g.k > 0 ? mix(sombra, 1, suave(g.k)) : sombra);
+    gl.uniform3fv(u.uA, g.a); gl.uniform3fv(u.uB, g.b); gl.uniform1f(u.uDib, g.dib); gl.uniform1f(u.uAbierto, suave(g.tapa * 3));
+    pieza('caja', g.pos, g.tam, g.rot, g.incl, 0);
+    pieza('tapa', g.pos, g.tam, g.rot, g.incl, suave(g.tapa) * 1.95 + 1e-5);
+  });
+
+  ({ p, u } = prog.brillo);
+  gl.useProgram(p);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+  gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uPx, lienzo.height / (2 * TAN));
+  gl.bindVertexArray(vaos.brillo.v);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufBrillo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, datosBrillo, 0, nB * 8);
+  gl.drawArrays(gl.POINTS, 0, nB);
+  gl.depthMask(true);
+}
+
+/* ---------- Música ---------- */
+const rotular = () => { musica.textContent = cancion.paused ? 'Poner música' : 'Pausar música'; };
+function sonar() {
+  cancion.volume = 0;
+  cancion.play().then(() => {
+    musica.hidden = false;
+    const t0 = performance.now();
+    const subir = setInterval(() => {
+      const v = lim((performance.now() - t0) / 3000);
+      cancion.volume = v * 0.7;
+      if (v === 1) clearInterval(subir);
+    }, 60);
+  }).catch(() => { musica.hidden = true; });    // sin 1.mp3 el regalo sigue igual
+}
+cancion.addEventListener('play', rotular);
+cancion.addEventListener('pause', rotular);
+musica.addEventListener('click', () => cancion.paused ? cancion.play().catch(() => {}) : cancion.pause());
+
+/* ---------- Historia ---------- */
+let relojFrase;
+const escena = e => { document.body.dataset.escena = e; };
+const espera = ms => quieto ? 0 : ms;
+function decir(texto) {
+  clearTimeout(relojFrase);
+  frase.classList.remove('visible');
+  relojFrase = setTimeout(() => { frase.textContent = texto; frase.classList.add('visible'); }, espera(350));
+}
+function callar() { clearTimeout(relojFrase); frase.classList.remove('visible'); }
+const secretos = {}, hallados = new Set();
+const NOMBRES = { muneco: 'Muñeco de nieve', cabana: 'Cabaña', luna: 'Luna' };
+for (const k in NOMBRES) {
+  const b = secretos[k] = document.createElement('button');
+  b.type = 'button'; b.className = 'secreto'; b.hidden = true;
+  b.setAttribute('aria-label', NOMBRES[k]);
+  b.addEventListener('click', () => {
+    if (document.body.dataset.escena !== 'arbol') return;
+    hallados.add(k);
+    decir(SORPRESAS[k]);
+    clearTimeout(relojSecreto);
+    relojSecreto = setTimeout(hallados.size === 3 && regalos[REGALOS.length].boton.hidden ? aparecer : callar, 6500);
+    if (k === 'muneco') saltoMuneco = 0;
+    if (k === 'cabana') humo = 3;
+    if (k === 'luna') fiesta = max(fiesta, 3.5);
+    if (pareja) indicar();
+  });
+  $('secretos').append(b);
+}
+let relojSecreto;
+function aparecer() {                          // el décimo regalo nace entre chispas
+  const g = regalos[REGALOS.length];
+  if (!g.boton.hidden) return;
+  g.boton.hidden = false;
+  decir(AL_APARECER);
+  relojSecreto = setTimeout(callar, 5000);
+  if (!quieto) for (let i = 0; i < 90; i++) { const a = Math.random() * TAU, f = Math.random() * 0.9; chispas.push({ p: [g.x, 0.3, g.z], v: [cos(a) * f, 0.6 + Math.random() * 1.5, sin(a) * f], vida: 1, t: 0.08 + Math.random() * 0.12 }); }
+}
+const bailar = $('bailar');
+bailar.addEventListener('click', () => {
+  bailando = !bailando;
+  bailar.textContent = bailando ? 'Dejar de bailar' : '¿Bailamos?';
+  if (!bailando) return callar();
+  decir(AL_BAILAR);
+  clearTimeout(relojSecreto);
+  relojSecreto = setTimeout(callar, 6500);
+  if (cancion.paused && !musica.hidden) cancion.play().catch(() => {});
+});
+function bloquear(si) { clearTimeout(relojSecreto); $('secretos').inert = bailar.inert = $('regalos').inert = estrella.inert = si; }
+function indicar() {
+  const faltan = REGALOS.length - vistos, quedan = 3 - hallados.size;
+  if (pareja) {
+    pista.textContent = quedan > 1 ? `Hay ${quedan} sorpresas escondidas en el paisaje` : quedan ? 'Queda una sorpresa escondida' : 'Toca la estrella para releer la carta';
+    return;
+  }
+  pista.textContent = faltan === REGALOS.length ? 'Abre los regalos'
+    : faltan > 1 ? `Te quedan ${faltan} regalos` : faltan === 1 ? 'Te queda un regalo' : 'Ahora, toca la estrella';
+}
+// Si el equipo tiene las animaciones desactivadas, aquí se puede elegir verlas.
+mover.hidden = !quieto;
+mover.addEventListener('click', () => {
+  quieto = false;
+  document.body.classList.add('animado');
+  mover.hidden = true;
+  luz.focus({ preventScroll: true });
+});
+luz.addEventListener('click', () => {
+  if (nacio) return;
+  nacio = true; edad = 0;
+  escena('naciendo');
+  luz.hidden = mover.hidden = true;
+  pista.classList.add('oculta');
+  sonar();
+  decir(AL_NACER);
+  setTimeout(() => decir(AL_ENCENDER), 4600);
+  setTimeout(() => {
+    callar();
+    escena('arbol');
+    regalos.forEach(g => { if (!g.secreto) g.boton.hidden = false; });
+    if (hallados.size === 3) aparecer();
+    for (const k in secretos) secretos[k].hidden = false;
+    pista.style.cssText = '';
+    indicar();
+    pista.classList.remove('oculta');
+  }, 9000);
+});
+function abrirRegalo(i) {
+  if (foco !== null || document.body.dataset.escena !== 'arbol') return;
+  const g = regalos[i];
+  callar();
+  foco = i; g.metaK = 1; g.metaTapa = 1; g.estallo = false;
+  const [titulo, texto] = REGALOS[i] || ESCONDIDO;
+  if (!g.visto) { g.visto = true; if (!g.secreto) vistos++; g.boton.setAttribute('aria-label', `Regalo ${i + 1}, abierto: ${titulo}`); }
+  escena('razon');
+  bloquear(true);
+  setTimeout(() => {
+    $('razon-titulo').textContent = titulo;
+    $('razon-texto').textContent = texto;
+    razon.hidden = false;
+    guardar.focus({ preventScroll: true });
+  }, espera(2000));
+}
+function guardarRegalo() {
+  if (razon.hidden) return;
+  const g = regalos[foco];
+  razon.hidden = true;
+  g.metaK = 0; g.metaTapa = 0.22;               // queda entreabierto y con luz
+  foco = null;
+  escena('arbol');
+  bloquear(false);
+  indicar();
+  if (hallados.size === 3) aparecer();
+  if (vistos === REGALOS.length) { estrella.hidden = false; estrella.focus({ preventScroll: true }); }
+  else g.boton.focus({ preventScroll: true });
+}
+guardar.addEventListener('click', guardarRegalo);
+razon.addEventListener('click', e => { if (e.target === razon) guardarRegalo(); });
+
+estrella.addEventListener('click', () => {
+  if (document.body.dataset.escena !== 'arbol') return;
+  escena('carta');
+  callar();
+  bailando = false; bailar.textContent = '¿Bailamos?';
+  bloquear(true);
+  carta.hidden = false;
+  carta.scrollTop = 0;
+  cerrar.focus({ preventScroll: true });
+});
+function cerrarCarta() {
+  if (carta.hidden) return;
+  carta.hidden = true;
+  escena('corazon');
+  metaGiro = 0;
+  metaCorazon = 1;                              // las 1001 luces forman un corazón
+  setTimeout(() => decir(EN_EL_CORAZON), espera(1800));
+  setTimeout(() => { metaEscrito = 1; callar(); }, 8500);   // y después escriben
+  setTimeout(() => {
+    metaCorazon = 0;                            // las luces vuelven al árbol a oscuras...
+    oscuro = true;
+    setTimeout(() => {                          // ...y aparece la pareja bajo la nieve
+      pareja = true; oscuro = false; acercar = 0; trazo = 0;
+      document.body.classList.add('final');
+      fiesta = 14; cohete = 1.5;
+      decir(AL_FINAL);
+    }, espera(2400));
+    setTimeout(() => {
+      callar();
+      escena('arbol');
+      bloquear(false);
+      bailar.hidden = false;
+      indicar();
+      if (hallados.size === 3) aparecer();
+    }, 14000);
+  }, 18000);
+}
+cerrar.addEventListener('click', cerrarCarta);
+addEventListener('keydown', e => { if (e.key === 'Escape') { guardarRegalo(); cerrarCarta(); } });
+
+addEventListener('resize', medir);
+medir();
+requestAnimationFrame(dibujar);
+})();
+</script>
+</body>
+</html>
